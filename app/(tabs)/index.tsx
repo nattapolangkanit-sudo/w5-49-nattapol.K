@@ -1,98 +1,105 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { useState, useEffect } from 'react'
+import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
-
-export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
-
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
-  );
+type Snack = {
+    snackName: string,
+    snackPrice: string
 }
 
-const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
-});
+export default function Home() {
+
+    const [allSnack, setAllSnack] = useState<Snack[]>([])
+
+    useEffect(() => {
+        loadSnack()
+    }, [allSnack])
+
+    async function loadSnack() {
+        const data = await AsyncStorage.getItem("snack")
+        if (data != null)
+            setAllSnack(JSON.parse(data)
+            )
+    }
+
+    async function removeSnack(index: number) {
+        const newSnack = allSnack.filter((_, i) => i != index)
+        setAllSnack(newSnack)
+        await AsyncStorage.setItem("snack", JSON.stringify(newSnack))
+    }
+    return (
+        <View style={homeStyle.container}>
+            <Text style={homeStyle.title}> รายการขนม </Text>
+
+            {/* x = [1,2,3,4] x[2] */}
+
+            <FlatList
+                data={allSnack}
+                keyExtractor={(_, i) => i.toString()}
+                renderItem={({ item, index }) => (
+                    <View style={homeStyle.card}>
+                        <Text style={homeStyle.snackName}>ชื่อ : {item.snackName.toString()}</Text>
+                        <Text style={homeStyle.snackPrice}>ราคา : {item.snackPrice.toString()}</Text>
+                        <TouchableOpacity style={homeStyle.deleteButton} onPress={() => removeSnack(index)}>
+                            <Text style={homeStyle.deleteText}>ลบ</Text>
+                        </TouchableOpacity>
+                    </View>
+                )}
+            />
+        </View>
+    )
+}
+
+const homeStyle = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: '#F8F9FA', // สีพื้นหลังเทาอ่อนๆ สบายตา
+        paddingHorizontal: 20,
+        paddingTop: 50,
+    },
+    title: {
+        fontSize: 28,
+        fontWeight: 'bold',
+        color: '#2D3436',
+        marginBottom: 20,
+        textAlign: 'center',
+    },
+    card: {
+        backgroundColor: '#FFFFFF',
+        borderRadius: 15,
+        padding: 15,
+        marginBottom: 15,
+        flexDirection: 'row', 
+        alignItems: 'center',
+        justifyContent: 'space-between',      
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 4,
+        elevation: 3,
+    },
+    snackInfo: {
+        flex: 1,
+    },
+    snackName: {
+        fontSize: 18,
+        fontWeight: '600',
+        color: '#2D3436',
+    },
+    snackPrice: {
+        fontSize: 16,
+        color: '#00B894', 
+        marginTop: 4,
+    },
+    deleteButton: {
+        backgroundColor: '#FF7675', 
+        paddingVertical: 8,
+        paddingHorizontal: 15,
+        borderRadius: 10,
+    },
+    deleteText: {
+        color: '#FFFFFF',
+        fontWeight: 'bold',
+        fontSize: 14,
+    }
+})
